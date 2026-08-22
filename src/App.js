@@ -14,26 +14,29 @@ const VEHICLE_CATEGORIES = [
   { id: "sedan",   label: "Sedan / SUV",         examples: "Sedan, Big Sedan, SUV" },
   { id: "big_suv", label: "Big SUV / Small Van", examples: "Big SUV, Small Van" },
   { id: "big_van", label: "Big Van / Pick-Up",   examples: "Big Van, Pick-Up Truck" },
+  { id: "luxury",  label: "Luxury Car",          examples: "Ferrari, Lamborghini, Bentley, Porsche" },
 ];
 const VEHICLE_TYPES_BY_CAT = {
   small:   ["Hatchback","Mini","City Car"],
   sedan:   ["Sedan","Big Sedan","SUV"],
   big_suv: ["Big SUV","Small Van"],
   big_van: ["Big Van","Pick-Up Truck"],
+  luxury:  ["Ferrari","Lamborghini","Bentley","Porsche","Maserati","Rolls Royce","McLaren","Aston Martin"],
 };
 const DEFAULT_SERVICES = [
   { id:"premium_wash", name:"In-Out Premium Wash", duration:60, pricingMode:"by_category_sub",
     subOptions:[
-      {id:"inout",  label:"In & Out",    pricing:{small:35,sedan:40,big_suv:50,big_van:60}},
-      {id:"inside", label:"Inside Only", pricing:{small:25,sedan:30,big_suv:30,big_van:60}},
-      {id:"outside",label:"Outside Only",pricing:{small:25,sedan:30,big_suv:30,big_van:60}},
+      {id:"inout",  label:"In & Out",    pricing:{small:35,sedan:40,big_suv:50,big_van:60,luxury:80}},
+      {id:"inside", label:"Inside Only", pricing:{small:25,sedan:30,big_suv:30,big_van:60,luxury:60}},
+      {id:"outside",label:"Outside Only",pricing:{small:25,sedan:30,big_suv:30,big_van:60,luxury:60}},
     ]},
   {id:"engine_cleaning",  name:"Engine Cleaning",       duration:30,  pricingMode:"flat", pricing:20},
-  {id:"quick_wax",        name:"Quick Wax",            duration:45,  pricingMode:"by_category", pricing:{small:15,sedan:15,big_suv:15,big_van:20}},
-  {id:"hand_wax",         name:"Hand Wax",             duration:90,  pricingMode:"by_category", pricing:{small:50,sedan:50,big_suv:50,big_van:75}},
+  {id:"quick_wax",        name:"Quick Wax",            duration:45,  pricingMode:"by_category", pricing:{small:15,sedan:15,big_suv:15,big_van:20,luxury:30}},
+  {id:"hand_wax",         name:"Hand Wax",             duration:90,  pricingMode:"by_category", pricing:{small:50,sedan:50,big_suv:50,big_van:75,luxury:100}},
   {id:"interior_clean",   name:"Interior Cleaning",    duration:90,  pricingMode:"flat", pricing:100, note:"Excluding seat wash"},
   {id:"seat_wash",        name:"Seat Wash",            duration:60,  pricingMode:"flat", pricing:25,  note:"Per seat"},
   {id:"headlight_restore",name:"Headlight Restoration",duration:45,  pricingMode:"flat", pricing:30,  note:"Per headlight"},
+  {id:"pet_hair_removal", name:"Pet Hair Removal",     duration:60,  pricingMode:"flat", pricing:30},
 ];
 const STATUS_CONFIG = {
   waiting:    {label:"Waiting",    color:"#f59e0b",bg:"rgba(245,158,11,0.15)", icon:"⏳"},
@@ -99,7 +102,7 @@ const ProgressBar = ({status}) => {
 function PriceManager({services,onSave,onClose}){
   const [draft,setDraft]=useState(JSON.parse(JSON.stringify(services)));
   const iS={background:"#0d1117",border:"1px solid #21262d",borderRadius:6,padding:"6px 10px",color:"#84cc16",fontSize:13,fontWeight:700,width:72,outline:"none",fontFamily:"inherit",textAlign:"right"};
-  const cats={small:"Small",sedan:"Sedan/SUV",big_suv:"Big SUV/Van",big_van:"Big Van/PU"};
+  const cats={small:"Small",sedan:"Sedan/SUV",big_suv:"Big SUV/Van",big_van:"Big Van/PU",luxury:"Luxury"};
   const upFlat=(id,v)=>setDraft(d=>d.map(s=>s.id===id?{...s,pricing:v===""?"":Number(v)}:s));
   const upCat=(id,cat,v)=>setDraft(d=>d.map(s=>s.id===id?{...s,pricing:{...s.pricing,[cat]:v===""?null:Number(v)}}:s));
   const upSub=(id,sid,cat,v)=>setDraft(d=>d.map(s=>s.id!==id?s:{...s,subOptions:s.subOptions.map(sub=>sub.id!==sid?sub:{...sub,pricing:{...sub.pricing,[cat]:v===""?null:Number(v)}})}));
@@ -114,7 +117,11 @@ function PriceManager({services,onSave,onClose}){
         <div style={{display:"flex",flexDirection:"column",gap:12}}>
           {draft.map(svc=>(
             <div key={svc.id} style={{background:"#0d1117",border:"1px solid #21262d",borderRadius:10,padding:14}}>
-              <div style={{fontSize:13,fontWeight:700,color:"#e6edf3",marginBottom:10}}>{svc.name}{svc.note&&<span style={{fontSize:11,color:"#7d8590",marginLeft:8}}>({svc.note})</span>}</div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:8}}>
+                <input style={{flex:1,background:"#161b22",border:"1px solid #21262d",borderRadius:6,padding:"6px 10px",color:"#e6edf3",fontSize:13,fontWeight:700,outline:"none",fontFamily:"inherit"}} value={svc.name} onChange={e=>setDraft(d=>d.map(s=>s.id===svc.id?{...s,name:e.target.value}:s))}/>
+                <button onClick={()=>setDraft(d=>d.filter(s=>s.id!==svc.id))} style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.2)",borderRadius:6,padding:"4px 8px",color:"#f87171",cursor:"pointer",fontSize:12,flexShrink:0}}>✕</button>
+              </div>
+              {svc.note&&<div style={{fontSize:11,color:"#7d8590",marginBottom:8}}>({svc.note})</div>}
               {svc.pricingMode==="flat"&&<div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:12,color:"#7d8590"}}>€</span><input style={iS} type="number" value={svc.pricing??""} onChange={e=>upFlat(svc.id,e.target.value)}/></div>}
               {svc.pricingMode==="by_category"&&<div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:6}}>{Object.entries(cats).map(([cat,label])=>(<div key={cat} style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"#161b22",borderRadius:6,padding:"6px 10px"}}><span style={{fontSize:11,color:"#7d8590"}}>{label}</span><div style={{display:"flex",alignItems:"center",gap:4}}><span style={{fontSize:11,color:"#7d8590"}}>€</span><input style={iS} type="number" value={svc.pricing[cat]??""} onChange={e=>upCat(svc.id,cat,e.target.value)}/></div></div>))}</div>}
               {svc.pricingMode==="by_category_sub"&&svc.subOptions.map(sub=>(<div key={sub.id} style={{marginBottom:8}}><div style={{fontSize:11,color:"#84cc16",fontWeight:700,marginBottom:5}}>{sub.label}</div><div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:5}}>{Object.entries(cats).map(([cat,label])=>(<div key={cat} style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"#161b22",borderRadius:6,padding:"5px 10px"}}><span style={{fontSize:11,color:"#7d8590"}}>{label}</span><div style={{display:"flex",alignItems:"center",gap:4}}><span style={{fontSize:11,color:"#7d8590"}}>€</span><input style={iS} type="number" value={sub.pricing[cat]??""} onChange={e=>upSub(svc.id,sub.id,cat,e.target.value)}/></div></div>))}</div></div>))}
@@ -123,7 +130,7 @@ function PriceManager({services,onSave,onClose}){
           ))}
         </div>
         <div style={{display:"flex",gap:10,marginTop:20}}>
-          <button onClick={onClose} style={{flex:1,padding:"11px 0",background:"transparent",border:"1px solid #21262d",borderRadius:8,color:"#7d8590",cursor:"pointer",fontWeight:600,fontSize:14}}>Cancel</button>
+          <button onClick={()=>setDraft(d=>[...d,{id:"custom_"+Date.now(),name:"New Service",duration:30,pricingMode:"flat",pricing:0}])} style={{flex:1,padding:"11px 0",background:"rgba(132,204,22,0.1)",border:"1px dashed rgba(132,204,22,0.4)",borderRadius:8,color:"#84cc16",cursor:"pointer",fontWeight:700,fontSize:13}}>+ Add Service</button>
           <button onClick={()=>{onSave(draft);onClose();}} style={{flex:2,padding:"11px 0",background:"#84cc16",border:"none",borderRadius:8,color:"#000",cursor:"pointer",fontWeight:800,fontSize:14}}>💾 Save Prices</button>
         </div>
       </div>
@@ -132,22 +139,24 @@ function PriceManager({services,onSave,onClose}){
 }
 
 // ─── STAFF MANAGER ────────────────────────────────────────────────────────────
-function StaffManager({staff,onSave,onClose}){
+function StaffManager({staff,onSave,managerPin,onSaveManagerPin,onClose}){
   const [list,setList]=useState(JSON.parse(JSON.stringify(staff)));
-  const [showPin,setShowPin]=useState({}); // {id: bool}
+  const [showPin,setShowPin]=useState({});
+  const [mgrPin,setMgrPin]=useState(managerPin||"1234");
+  const [showMgrPin,setShowMgrPin]=useState(false);
 
-  const genPin=()=>String(Math.floor(1000+Math.random()*9000));
-
-  const add=()=>{
-    const pin=genPin();
-    setList(l=>[...l,{id:"s"+Date.now(),name:"",hourlyRate:10,active:true,pin}]);
-  };
+  const add=()=>setList(l=>[...l,{id:"s"+Date.now(),name:"",hourlyRate:10,active:true,pin:""}]);
   const upd=(id,k,v)=>setList(l=>l.map(s=>s.id===id?{...s,[k]:v}:s));
   const remove=id=>setList(l=>l.filter(s=>s.id!==id));
-  const regeneratePin=(id)=>upd(id,"pin",genPin());
   const toggleShowPin=(id)=>setShowPin(p=>({...p,[id]:!p[id]}));
 
   const iS={background:"#0d1117",border:"1px solid #21262d",borderRadius:7,padding:"9px 12px",color:"#e6edf3",fontSize:13,outline:"none",fontFamily:"inherit"};
+
+  const handleSave=()=>{
+    onSave(list);
+    if(onSaveManagerPin && mgrPin!==managerPin) onSaveManagerPin(mgrPin);
+    onClose();
+  };
 
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.88)",zIndex:2000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
@@ -156,9 +165,26 @@ function StaffManager({staff,onSave,onClose}){
           <div style={{fontSize:17,fontWeight:800,color:"#e6edf3"}}>👷 Staff Management</div>
           <button onClick={onClose} style={{background:"none",border:"none",color:"#7d8590",fontSize:22,cursor:"pointer"}}>✕</button>
         </div>
-        <div style={{fontSize:12,color:"#7d8590",marginBottom:16,padding:"8px 12px",background:"rgba(245,158,11,0.08)",border:"1px solid rgba(245,158,11,0.2)",borderRadius:8}}>
-          ⚠️ Manager PIN: <b style={{color:"#f59e0b"}}>1234</b> — gives full access. Staff PINs give limited access only.
+
+        {/* Manager PIN */}
+        <div style={{background:"rgba(245,158,11,0.08)",border:"1px solid rgba(245,158,11,0.25)",borderRadius:10,padding:14,marginBottom:16}}>
+          <div style={{fontSize:11,color:"#f59e0b",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:8}}>🔑 Manager Password</div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <input
+              style={{...iS,flex:1,fontWeight:800,fontSize:15,letterSpacing:"0.1em",color:"#f59e0b"}}
+              type={showMgrPin?"text":"password"}
+              value={mgrPin}
+              onChange={e=>setMgrPin(e.target.value)}
+              placeholder="Enter manager password"
+            />
+            <button onClick={()=>setShowMgrPin(!showMgrPin)} style={{background:"none",border:"1px solid #21262d",borderRadius:7,padding:"8px 12px",color:"#7d8590",cursor:"pointer",fontSize:14}}>
+              {showMgrPin?"🙈":"👁"}
+            </button>
+          </div>
+          <div style={{fontSize:11,color:"#7d8590",marginTop:6}}>Letters and numbers allowed. Full system access.</div>
         </div>
+
+        <div style={{fontSize:11,color:"#7d8590",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:10}}>Staff Members</div>
 
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
           {list.map(s=>(
@@ -173,19 +199,18 @@ function StaffManager({staff,onSave,onClose}){
                 </div>
               </div>
 
-              {/* PIN row */}
+              {/* PIN row — now editable */}
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
-                <div style={{fontSize:11,color:"#7d8590",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",flexShrink:0}}>PIN</div>
-                <div style={{flex:1,background:"#161b22",border:"1px solid #21262d",borderRadius:7,padding:"7px 12px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                  <span style={{fontSize:18,fontWeight:900,color:"#84cc16",letterSpacing:"0.3em",fontVariantNumeric:"tabular-nums"}}>
-                    {showPin[s.id] ? s.pin : "••••"}
-                  </span>
-                  <button onClick={()=>toggleShowPin(s.id)} style={{background:"none",border:"none",color:"#7d8590",cursor:"pointer",fontSize:14,padding:"0 4px"}}>
-                    {showPin[s.id]?"🙈":"👁"}
-                  </button>
-                </div>
-                <button onClick={()=>regeneratePin(s.id)} style={{background:"rgba(132,204,22,0.12)",border:"1px solid rgba(132,204,22,0.3)",borderRadius:7,padding:"7px 12px",color:"#84cc16",cursor:"pointer",fontSize:11,fontWeight:700,whiteSpace:"nowrap"}}>
-                  🔄 New PIN
+                <div style={{fontSize:11,color:"#7d8590",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",flexShrink:0,width:52}}>PASS</div>
+                <input
+                  style={{...iS,flex:1,fontWeight:800,fontSize:14,letterSpacing:"0.1em",color:"#84cc16"}}
+                  type={showPin[s.id]?"text":"password"}
+                  value={s.pin}
+                  onChange={e=>upd(s.id,"pin",e.target.value)}
+                  placeholder="Enter password"
+                />
+                <button onClick={()=>toggleShowPin(s.id)} style={{background:"none",border:"1px solid #21262d",borderRadius:7,padding:"8px 12px",color:"#7d8590",cursor:"pointer",fontSize:14}}>
+                  {showPin[s.id]?"🙈":"👁"}
                 </button>
               </div>
 
@@ -208,7 +233,7 @@ function StaffManager({staff,onSave,onClose}){
 
         <div style={{display:"flex",gap:10,marginTop:14}}>
           <button onClick={onClose} style={{flex:1,padding:"11px 0",background:"transparent",border:"1px solid #21262d",borderRadius:8,color:"#7d8590",cursor:"pointer",fontWeight:600,fontSize:14}}>Cancel</button>
-          <button onClick={()=>{onSave(list);onClose();}} style={{flex:2,padding:"11px 0",background:"#84cc16",border:"none",borderRadius:8,color:"#000",cursor:"pointer",fontWeight:800,fontSize:14}}>💾 Save</button>
+          <button onClick={handleSave} style={{flex:2,padding:"11px 0",background:"#84cc16",border:"none",borderRadius:8,color:"#000",cursor:"pointer",fontWeight:800,fontSize:14}}>💾 Save</button>
         </div>
       </div>
     </div>
@@ -1101,6 +1126,7 @@ function VehicleDetail({vehicle,onClose,onUpdate,onDelete,services}){
   const [delivery,setDelivery]=useState(toHHMM(vehicle.estimatedDelivery));
   const [extras,setExtras]=useState(vehicle.extras||[]);
   const [overrides,setOverrides]=useState(vehicle.svcOverrides||{});
+  const [confirmDelete,setConfirmDelete]=useState(false);
   const addExtra=()=>setExtras(e=>[...e,{id:Date.now(),name:"",price:""}]);
   const updExtra=(id,k,v)=>setExtras(e=>e.map(x=>x.id===id?{...x,[k]:v}:x));
   const rmExtra=id=>setExtras(e=>e.filter(x=>x.id!==id));
@@ -1224,12 +1250,31 @@ function VehicleDetail({vehicle,onClose,onUpdate,onDelete,services}){
             {vehicle.status!=="delivered"&&<button onClick={handleNext} disabled={!canProceed} style={{flex:2,padding:"11px 0",background:canProceed?cfg.color:"#1f2937",border:"none",borderRadius:8,color:canProceed?"#000":"#4b5563",cursor:canProceed?"pointer":"not-allowed",fontWeight:700,fontSize:14}}>
               {nextLabel[vehicle.status]}{vehicle.status==="ready"&&!canProceed?" (Payment required)":""}  →
             </button>}
+            {vehicle.status==="delivered"&&<button onClick={()=>onUpdate(vehicle.id,{status:"ready"})} style={{flex:2,padding:"11px 0",background:"rgba(245,158,11,0.15)",border:"1px solid rgba(245,158,11,0.4)",borderRadius:8,color:"#f59e0b",cursor:"pointer",fontWeight:700,fontSize:14}}>
+              ↩ Reopen (back to Ready)
+            </button>}
           </div>
-          <button onClick={()=>{if(window.confirm("Delete this vehicle record? This cannot be undone."))onDelete(vehicle.id);}} style={{width:"100%",padding:"9px 0",background:"rgba(239,68,68,0.08)",border:"1px solid rgba(239,68,68,0.25)",borderRadius:8,color:"#f87171",cursor:"pointer",fontWeight:700,fontSize:13}}>
+          <button onClick={()=>setConfirmDelete(true)} style={{width:"100%",padding:"9px 0",background:"rgba(239,68,68,0.08)",border:"1px solid rgba(239,68,68,0.25)",borderRadius:8,color:"#f87171",cursor:"pointer",fontWeight:700,fontSize:13}}>
             🗑 Delete Vehicle Record
           </button>
         </div>
       </div>
+
+      {/* Delete confirmation */}
+      {confirmDelete&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.85)",zIndex:9000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+          <div style={{background:"#161b22",border:"1px solid #21262d",borderRadius:16,padding:28,width:"100%",maxWidth:340,textAlign:"center"}}>
+            <div style={{fontSize:40,marginBottom:12}}>🗑</div>
+            <div style={{fontSize:17,fontWeight:800,color:"#e6edf3",marginBottom:6}}>Delete Vehicle?</div>
+            <div style={{fontSize:15,fontWeight:900,color:"#84cc16",marginBottom:6}}>{vehicle.plate}</div>
+            <div style={{fontSize:13,color:"#7d8590",marginBottom:20}}>This record will be permanently removed and cannot be recovered.</div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>setConfirmDelete(false)} style={{flex:1,padding:"12px 0",background:"transparent",border:"1px solid #21262d",borderRadius:8,color:"#7d8590",cursor:"pointer",fontWeight:600,fontSize:14}}>Cancel</button>
+              <button onClick={()=>{setConfirmDelete(false);onDelete(vehicle.id);}} style={{flex:2,padding:"12px 0",background:"#ef4444",border:"none",borderRadius:8,color:"#fff",cursor:"pointer",fontWeight:800,fontSize:14}}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1297,6 +1342,7 @@ function CustomersModule({customers,onSave,onDelete,onSaveOne,onClose}){
   const [sent,setSent]=useState(new Set());
   const [editC,setEditC]=useState(null);
   const [selHistory,setSelHistory]=useState(null);
+  const [confirmDelC,setConfirmDelC]=useState(null);
   const [newC,setNewC]=useState({name:"",phone:"",plate:"",make:"",notes:""});
 
   const filtered=customers.filter(c=>!search||c.name.toLowerCase().includes(search.toLowerCase())||c.phone.includes(search)||c.plate.toLowerCase().includes(search.toLowerCase()));
@@ -1393,7 +1439,7 @@ function CustomersModule({customers,onSave,onDelete,onSaveOne,onClose}){
                             <button onClick={()=>setEditC(editC===c.id?null:c.id)} style={{background:"transparent",border:"1px solid #21262d",borderRadius:6,padding:"4px 8px",color:"#7d8590",cursor:"pointer",fontSize:11}}>✏️</button>
                             <button onClick={()=>handleSendOne(c)} style={{background:"rgba(34,197,94,0.12)",border:"1px solid rgba(34,197,94,0.3)",borderRadius:6,padding:"4px 8px",color:"#22c55e",cursor:"pointer",fontSize:11,fontWeight:700}}>💬</button>
                             <button onClick={()=>setSelHistory(selHistory===c.id?null:c.id)} style={{background:"rgba(132,204,22,0.12)",border:"1px solid rgba(132,204,22,0.3)",borderRadius:6,padding:"4px 8px",color:"#84cc16",cursor:"pointer",fontSize:11,fontWeight:700}}>📋</button>
-                            <button onClick={()=>{if(window.confirm("Delete "+c.name+"?"))handleDeleteCustomer(c.id);}} style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.2)",borderRadius:6,padding:"4px 8px",color:"#f87171",cursor:"pointer",fontSize:11}}>✕</button>
+                            <button onClick={()=>setConfirmDelC(c.id)} style={{background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.2)",borderRadius:6,padding:"4px 8px",color:"#f87171",cursor:"pointer",fontSize:11}}>✕</button>
                           </div>
                         </div>
 
@@ -1526,6 +1572,26 @@ function CustomersModule({customers,onSave,onDelete,onSaveOne,onClose}){
           )}
         </div>
       </div>
+
+      {/* Customer delete confirmation */}
+      {confirmDelC&&(()=>{
+        const c=customers.find(x=>x.id===confirmDelC);
+        if(!c) return null;
+        return(
+          <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.85)",zIndex:9000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+            <div style={{background:"#161b22",border:"1px solid #21262d",borderRadius:16,padding:28,width:"100%",maxWidth:340,textAlign:"center"}}>
+              <div style={{fontSize:40,marginBottom:12}}>🗑</div>
+              <div style={{fontSize:17,fontWeight:800,color:"#e6edf3",marginBottom:6}}>Delete Customer?</div>
+              <div style={{fontSize:15,fontWeight:900,color:"#84cc16",marginBottom:6}}>{c.name}</div>
+              <div style={{fontSize:13,color:"#7d8590",marginBottom:20}}>Visit history will also be removed. This cannot be undone.</div>
+              <div style={{display:"flex",gap:10}}>
+                <button onClick={()=>setConfirmDelC(null)} style={{flex:1,padding:"12px 0",background:"transparent",border:"1px solid #21262d",borderRadius:8,color:"#7d8590",cursor:"pointer",fontWeight:600,fontSize:14}}>Cancel</button>
+                <button onClick={()=>{const id=confirmDelC;setConfirmDelC(null);handleDeleteCustomer(id);}} style={{flex:2,padding:"12px 0",background:"#ef4444",border:"none",borderRadius:8,color:"#fff",cursor:"pointer",fontWeight:800,fontSize:14}}>Delete</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -1538,11 +1604,12 @@ const DEMO_VEHICLES=[
 ];
 
 // ─── VEHICLE HISTORY ──────────────────────────────────────────────────────────
-function VehicleHistory({vehicles,services,onClose}){
+function VehicleHistory({vehicles,services,onSelect,onClose}){
   const [date,setDate]=useState(todayKey());
   const iS={background:"#0d1117",border:"1px solid #21262d",borderRadius:7,padding:"8px 12px",color:"#e6edf3",fontSize:13,outline:"none",fontFamily:"inherit",colorScheme:"dark"};
   const dayVehicles=vehicles.filter(v=>dateKey(v.checkIn)===date).sort((a,b)=>new Date(b.checkIn)-new Date(a.checkIn));
   const totalRev=dayVehicles.filter(v=>v.status==="delivered").reduce((s,v)=>s+calcVTotal(v,services),0);
+  const pending=dayVehicles.filter(v=>v.status!=="delivered").length;
   return(
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.92)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,fontFamily:"'Barlow',sans-serif"}}>
       <div style={{background:"#161b22",border:"1px solid #21262d",borderRadius:16,width:"100%",maxWidth:580,maxHeight:"94vh",overflow:"auto",display:"flex",flexDirection:"column"}}>
@@ -1553,14 +1620,21 @@ function VehicleHistory({vehicles,services,onClose}){
         <div style={{padding:16,borderBottom:"1px solid #21262d",flexShrink:0}}>
           <input type="date" style={{...iS,width:"100%",boxSizing:"border-box"}} value={date} onChange={e=>setDate(e.target.value)}/>
           {dayVehicles.length>0&&(
-            <div style={{display:"flex",gap:10,marginTop:10}}>
-              {[["Vehicles",dayVehicles.length,"#e6edf3"],["Delivered",dayVehicles.filter(v=>v.status==="delivered").length,"#22c55e"],["Revenue","€"+totalRev.toFixed(0),"#84cc16"]].map(([l,v,c])=>(
-                <div key={l} style={{flex:1,background:"#0d1117",borderRadius:8,padding:"8px 10px",textAlign:"center"}}>
-                  <div style={{fontSize:18,fontWeight:900,color:c}}>{v}</div>
-                  <div style={{fontSize:10,color:"#7d8590",textTransform:"uppercase",marginTop:2}}>{l}</div>
+            <>
+              <div style={{display:"flex",gap:10,marginTop:10}}>
+                {[["Vehicles",dayVehicles.length,"#e6edf3"],["Delivered",dayVehicles.filter(v=>v.status==="delivered").length,"#22c55e"],["Revenue","€"+totalRev.toFixed(0),"#84cc16"]].map(([l,v,c])=>(
+                  <div key={l} style={{flex:1,background:"#0d1117",borderRadius:8,padding:"8px 10px",textAlign:"center"}}>
+                    <div style={{fontSize:18,fontWeight:900,color:c}}>{v}</div>
+                    <div style={{fontSize:10,color:"#7d8590",textTransform:"uppercase",marginTop:2}}>{l}</div>
+                  </div>
+                ))}
+              </div>
+              {pending>0&&(
+                <div style={{marginTop:10,padding:"8px 12px",background:"rgba(245,158,11,0.1)",border:"1px solid rgba(245,158,11,0.25)",borderRadius:8,fontSize:12,color:"#f59e0b"}}>
+                  ⚠️ {pending} vehicle{pending>1?"s":""} not delivered — tap a card to update or delete
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
         <div style={{overflow:"auto",flex:1,padding:16}}>
@@ -1575,7 +1649,7 @@ function VehicleHistory({vehicles,services,onClose}){
                 const total=calcVTotal(v,services);
                 const sc=STATUS_CONFIG[v.status];
                 return(
-                  <div key={v.id} style={{background:"#0d1117",border:"1px solid #21262d",borderRadius:10,padding:"12px 14px"}}>
+                  <div key={v.id} onClick={()=>onSelect(v)} className="vc" style={{background:"#0d1117",border:"1px solid #21262d",borderRadius:10,padding:"12px 14px",cursor:"pointer"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
                       <div style={{display:"flex",gap:10,alignItems:"center"}}>
                         <div style={{background:"#161b22",borderRadius:7,padding:"5px 10px",textAlign:"center"}}>
@@ -1593,9 +1667,12 @@ function VehicleHistory({vehicles,services,onClose}){
                       </div>
                     </div>
                     <div style={{fontSize:11,color:"#7d8590"}}>{v.services.map(s=>getSvcLabel(s,services)).join(" · ")}</div>
-                    <div style={{fontSize:11,color:"#7d8590",marginTop:2}}>
-                      Check-in: {formatTime(v.checkIn)} · Delivery: {formatTime(v.estimatedDelivery)}
-                      {v.paymentMethod&&<span> · {v.paymentMethod==="cash"?"💵 Cash":v.paymentMethod==="card"?"💳 Card":"💵💳 Split"}{v.paid?" ✓":""}</span>}
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:2}}>
+                      <div style={{fontSize:11,color:"#7d8590"}}>
+                        Check-in: {formatTime(v.checkIn)} · Delivery: {formatTime(v.estimatedDelivery)}
+                        {v.paymentMethod&&<span> · {v.paymentMethod==="cash"?"💵 Cash":v.paymentMethod==="card"?"💳 Card":"💵💳 Split"}{v.paid?" ✓":""}</span>}
+                      </div>
+                      <span style={{fontSize:16,color:"#30363d",flexShrink:0}}>›</span>
                     </div>
                   </div>
                 );
@@ -1624,6 +1701,7 @@ export default function App(){
   const [pin,setPin]=useState("");
   const [pinErr,setPinErr]=useState(false);
   const [loggedInStaff,setLoggedInStaff]=useState(null);
+  const [currentManagerPin,setCurrentManagerPin]=useState(MANAGER_PIN);
   const [loading,setLoading]=useState(true);
 
   // ── LOAD FROM SUPABASE ──────────────────────────────────────────────────────
@@ -1655,6 +1733,18 @@ export default function App(){
           visits:c.visits||0, totalSpent:c.total_spent||0,
           lastVisit:c.last_visit, notes:c.notes, tags:c.tags||[],
           history:c.history||[],
+        })));
+
+        // Manager PIN
+        const {data:setData} = await supabase.from("settings").select("*").eq("key","manager_pin").single();
+        if(setData?.value) setCurrentManagerPin(setData.value);
+
+        // Services
+        const {data:svcData} = await supabase.from("services").select("*");
+        if(svcData&&svcData.length>0) setServices(svcData.map(s=>({
+          id:s.id, name:s.name, duration:s.duration,
+          pricingMode:s.pricing_mode, pricing:s.pricing,
+          subOptions:s.sub_options||undefined, note:s.note||undefined,
         })));
 
         // Staff
@@ -1723,6 +1813,13 @@ export default function App(){
   };
 
   const saveStaffList = async (list) => {
+    // Delete staff that are no longer in the list
+    const currentIds = list.map(s=>s.id);
+    const removedIds = staff.filter(s=>!currentIds.includes(s.id)).map(s=>s.id);
+    for(const id of removedIds){
+      await supabase.from("staff").delete().eq("id",id);
+    }
+    // Upsert remaining
     for(const s of list){
       await supabase.from("staff").upsert({id:s.id,name:s.name,hourly_rate:s.hourlyRate,active:s.active,pin:s.pin});
     }
@@ -1843,6 +1940,27 @@ export default function App(){
           }
           return c;
         }));
+
+        // Report this completed, paid visit to Globowax Club so the
+        // customer's loyalty points update automatically — fire-and-forget
+        // through our own Netlify function (keeps the shared secret off
+        // the browser). Never blocks or breaks delivery if it fails.
+        if(v.phone){
+          const pm=(u.paymentMethod||v.paymentMethod)==="split"?"other":(u.paymentMethod||v.paymentMethod)||"card";
+          const [firstName,...rest]=(v.ownerName||"").trim().split(" ");
+          fetch("/.netlify/functions/report-transaction",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+              mobile:v.phone,
+              name:firstName||undefined,
+              surname:rest.join(" ")||undefined,
+              amount:total,
+              serviceName:v.services?.[0]?getSvcLabel(v.services[0],services):undefined,
+              paymentMethod:pm,
+            }),
+          }).catch(err=>console.warn("Globowax Club report failed (non-blocking):",err));
+        }
       }
       return updated;
     });
@@ -1850,9 +1968,36 @@ export default function App(){
   };
 
   const onDelete=async(id)=>{
+    setSelV(null);
     setVehicles(vs=>vs.filter(v=>v.id!==id));
     await supabase.from("vehicles").delete().eq("id",id);
-    setSelV(null);
+  };
+
+  const handleSaveManagerPin = async (newPin) => {
+    setCurrentManagerPin(newPin);
+    await supabase.from("settings").upsert({key:"manager_pin", value:newPin});
+  };
+
+  const saveServicesDB = async (list) => {
+    // Delete services no longer in the list
+    const currentIds = list.map(s=>s.id);
+    const removedIds = services.filter(s=>!currentIds.includes(s.id)).map(s=>s.id);
+    for(const id of removedIds){
+      await supabase.from("services").delete().eq("id",id);
+    }
+    // Upsert remaining
+    for(const svc of list){
+      await supabase.from("services").upsert({
+        id: svc.id, name: svc.name, duration: svc.duration,
+        pricing_mode: svc.pricingMode, pricing: svc.pricing,
+        sub_options: svc.subOptions||null, note: svc.note||null,
+      });
+    }
+  };
+
+  const handleSaveServices = (list) => {
+    setServices(list);
+    saveServicesDB(list);
   };
 
   const saveTimesheet=(date,rec)=>{
@@ -1882,38 +2027,49 @@ export default function App(){
 
   if(view==="pin")return(
     <><style>{`@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800;900&display=swap');*{box-sizing:border-box;margin:0;padding:0}`}</style>
-    <div style={{minHeight:"100vh",background:"#0d1117",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Barlow',sans-serif"}}>
-      <div style={{background:"#161b22",border:"1px solid #21262d",borderRadius:16,padding:32,width:"100%",maxWidth:300,textAlign:"center"}}>
+    <div style={{minHeight:"100vh",background:"#0d1117",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"'Barlow',sans-serif",padding:20}}>
+      <div style={{background:"#161b22",border:"1px solid #21262d",borderRadius:16,padding:32,width:"100%",maxWidth:340,textAlign:"center"}}>
         <div style={{fontSize:26,fontWeight:900,color:"#e6edf3",marginBottom:4}}>{nameShort.replace(nameHighlight,"")}<span style={{color:PRIMARY}}>{nameHighlight}</span></div>
-        <div style={{fontSize:11,color:"#7d8590",letterSpacing:"0.15em",marginBottom:6}}>STAFF ACCESS</div>
-        <div style={{fontSize:12,color:"#7d8590",marginBottom:20}}>Enter your PIN</div>
-        <div style={{display:"flex",gap:10,justifyContent:"center",marginBottom:14}}>
-          {[0,1,2,3].map(i=><div key={i} style={{width:13,height:13,borderRadius:"50%",background:pin.length>i?"#84cc16":"#21262d",border:"2px solid "+(pin.length>i?"#84cc16":"#374151"),transition:"all 0.2s"}}/>)}
-        </div>
-        {pinErr&&<div style={{color:"#ef4444",fontSize:12,marginBottom:8}}>Incorrect PIN</div>}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
-          {[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map((k,i)=>(
-            <button key={i} onClick={()=>{
-              if(k==="⌫"){setPin(p=>p.slice(0,-1));setPinErr(false);}
-              else if(k!==""&&pin.length<4){
-                const np=pin+k; setPin(np);
-                if(np.length===4){
-                  if(np===MANAGER_PIN){
-                    setLoggedInStaff(null);setView("staff");setPin("");setPinErr(false);
-                  } else {
-                    // Check staff PINs
-                    const found=staff.find(s=>s.active&&s.pin===np);
-                    if(found){
-                      setLoggedInStaff(found);setView("staff");setPin("");setPinErr(false);
-                    } else {
-                      setPinErr(true);setTimeout(()=>setPin(""),500);
-                    }
-                  }
+        <div style={{fontSize:11,color:"#7d8590",letterSpacing:"0.15em",marginBottom:24}}>STAFF ACCESS</div>
+
+        <div style={{textAlign:"left",marginBottom:14}}>
+          <label style={{fontSize:11,color:"#7d8590",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",display:"block",marginBottom:7}}>Password</label>
+          <input
+            type="password"
+            autoFocus
+            style={{width:"100%",background:"#0d1117",border:`2px solid ${pinErr?"#ef4444":"#21262d"}`,borderRadius:10,padding:"14px 16px",color:"#e6edf3",fontSize:17,fontWeight:700,letterSpacing:"0.15em",outline:"none",fontFamily:"inherit",boxSizing:"border-box",textAlign:"center"}}
+            value={pin}
+            onChange={e=>{setPin(e.target.value);setPinErr(false);}}
+            onKeyDown={e=>{
+              if(e.key==="Enter"){
+                const p=pin.trim();
+                if(p===currentManagerPin){
+                  setLoggedInStaff(null);setView("staff");setPin("");setPinErr(false);
+                } else {
+                  const found=staff.find(s=>s.active&&s.pin===p);
+                  if(found){setLoggedInStaff(found);setView("staff");setPin("");setPinErr(false);}
+                  else {setPinErr(true);}
                 }
               }
-            }} style={{padding:"13px 0",background:k===""?"transparent":"#0d1117",border:k===""?"none":"1px solid #21262d",borderRadius:8,color:"#e6edf3",fontSize:18,fontWeight:700,cursor:k===""?"default":"pointer",fontFamily:"inherit"}}>{k}</button>
-          ))}
+            }}
+            placeholder="Enter password"
+          />
+          {pinErr&&<div style={{color:"#ef4444",fontSize:12,marginTop:7,textAlign:"center"}}>Incorrect password</div>}
         </div>
+
+        <button onClick={()=>{
+          const p=pin.trim();
+          if(p===currentManagerPin){
+            setLoggedInStaff(null);setView("staff");setPin("");setPinErr(false);
+          } else {
+            const found=staff.find(s=>s.active&&s.pin===p);
+            if(found){setLoggedInStaff(found);setView("staff");setPin("");setPinErr(false);}
+            else {setPinErr(true);}
+          }
+        }} style={{width:"100%",padding:"14px 0",background:"#84cc16",border:"none",borderRadius:10,color:"#000",fontSize:15,fontWeight:900,cursor:"pointer",letterSpacing:"0.02em"}}>
+          🔓 Login
+        </button>
+
         <button onClick={()=>setView("customer")} style={{marginTop:18,background:"none",border:"none",color:"#7d8590",fontSize:12,cursor:"pointer"}}>← Customer View</button>
       </div>
     </div></>
@@ -2103,14 +2259,14 @@ export default function App(){
 
     {modal==="checkin"&&<CheckInForm onSubmit={onCheckIn} onCancel={()=>setModal(null)} services={services} customers={customers}/>}
     {modal==="customers"&&<CustomersModule customers={customers} onSave={handleSaveCustomers} onDelete={handleDeleteCustomer} onSaveOne={handleSaveCustomer} onClose={()=>setModal(null)}/>}
-    {modal==="prices"&&<PriceManager services={services} onSave={setServices} onClose={()=>setModal(null)}/>}
-    {modal==="staff"&&<StaffManager staff={staff} onSave={handleSaveStaff} onClose={()=>setModal(null)}/>}
+    {modal==="prices"&&<PriceManager services={services} onSave={handleSaveServices} onClose={()=>setModal(null)}/>}
+    {modal==="staff"&&<StaffManager staff={staff} onSave={handleSaveStaff} managerPin={currentManagerPin} onSaveManagerPin={handleSaveManagerPin} onClose={()=>setModal(null)}/>}
     {modal==="timesheet"&&<Timesheet staff={staff} timesheets={timesheets} onSave={saveTimesheet} onClose={()=>setModal(null)}/>}
     {modal==="expenses"&&<ExpenseEntry expenses={expenses} onSave={saveExpenses} onClose={()=>setModal(null)}/>}
     {modal==="report"&&<Report vehicles={vehicles} timesheets={timesheets} expenses={expenses} services={services} onClose={()=>setModal(null)}/>}
     {modal==="dayclose"&&<DayClose vehicles={vehicles} timesheets={timesheets} expenses={expenses} services={services} staff={staff} closedDays={closedDays} onClose={()=>setModal(null)} onConfirmClose={handleConfirmClose}/>}
-    {modal==="history"&&<VehicleHistory vehicles={vehicles} services={services} onClose={()=>setModal(null)}/>}
-    {selV&&<VehicleDetail vehicle={vehicles.find(v=>v.id===selV.id)} onClose={()=>setSelV(null)} onUpdate={onUpdate} onDelete={onDelete} services={services}/>}
+    {modal==="history"&&<VehicleHistory vehicles={vehicles} services={services} onSelect={v=>{setModal(null);setSelV(v);}} onClose={()=>setModal(null)}/>}
+    {selV&&vehicles.find(v=>v.id===selV.id)&&<VehicleDetail vehicle={vehicles.find(v=>v.id===selV.id)} onClose={()=>setSelV(null)} onUpdate={onUpdate} onDelete={onDelete} services={services}/>}
     </>
   );
 }
